@@ -82,8 +82,32 @@ details ol{margin:12px 0 0;padding-left:1.3rem;display:flex;flex-direction:colum
 @media(prefers-reduced-motion:reduce){.route{animation:none;stroke-dashoffset:0}.stop{animation:none;opacity:1}}
 
 /* spelscherm */
+.fold>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary h2{margin:0}
+.fold>summary::after{content:'';flex:none;width:10px;height:10px;border-right:3px solid var(--parelgroen);border-bottom:3px solid var(--parelgroen);transform:rotate(45deg);margin-right:4px}
+.fold[open]>summary{margin-bottom:12px}
+.fold[open]>summary::after{transform:rotate(-135deg)}
+#bar{display:none}
+button,select,input,summary{touch-action:manipulation}
+summary,.sec,.go{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.shop .sec span:last-child{white-space:nowrap}
+@media(max-width:900px){
+  #bar:not([hidden]){display:flex;position:fixed;left:0;right:0;bottom:0;z-index:20;align-items:center;justify-content:space-between;gap:12px;background:var(--wit);border-top:2px solid var(--parelgroen);padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+  #bar span{font:800 1.2rem/1.1 var(--display);color:var(--parelgroen)}
+  #bar .go{padding:12px 22px;font-size:1.25rem;min-height:48px}
+  body.speelt{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+  .game .mapcard svg{min-width:0;width:100%}
+  .game .mapcard text{font-size:15px}
+  .sec,.go,.tabs button,.row{min-height:46px}
+  .stats b{font-size:1.6rem}
+  .stats{gap:10px 24px}
+  .card{padding:14px}
+  .btns #run{display:none}
+}
+@media(max-width:560px){input[type=text],select{font-size:16px}}
 .game{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:24px 32px;align-items:start}
-@media(max-width:900px){.game{grid-template-columns:minmax(0,1fr)}.game .mapcard svg{min-width:560px;max-height:none}}
+@media(max-width:900px){.game{grid-template-columns:minmax(0,1fr)}.game .mapcard svg{max-height:none}}
 .main,.side{display:flex;flex-direction:column;gap:16px;min-width:0}
 .stats{display:flex;gap:12px 32px;flex-wrap:wrap}
 .stats b{display:block;font:800 2rem/1 var(--display)}
@@ -181,6 +205,7 @@ details ol{margin:12px 0 0;padding-left:1.3rem;display:flex;flex-direction:colum
   </div>
 
   <div class="game" id="spel" hidden>
+  <div id="bar"><span id="barkas"></span><button class="go" id="runBar" type="button">Rijd de ronde</button></div>
     <section class="main" aria-label="Kaart">
       <div class="stats" id="stats"></div>
       <div class="mapcard" id="spelkaart"></div>
@@ -195,8 +220,8 @@ details ol{margin:12px 0 0;padding-left:1.3rem;display:flex;flex-direction:colum
         <div class="btns"><button class="go" id="run" type="button">Rijd de ronde</button><button class="sec" id="wis" type="button">Wis routes</button></div>
       </div>
       <div class="card"><h2>Bestellingen</h2><div class="orders" id="orders"></div></div>
-      <div class="card"><h2>Aanbestedingen</h2><div class="orders" id="tenders"></div></div>
-      <div class="card"><h2>Investeren</h2><div class="shop" id="shop"></div></div>
+      <details class="card fold" id="foldT" open><summary><h2>Aanbestedingen</h2></summary><div class="orders" id="tenders"></div></details>
+      <details class="card fold" id="foldI" open><summary><h2>Investeren</h2></summary><div class="shop" id="shop"></div></details>
       <div class="card log" id="log" aria-live="polite"></div>
     </section>
   </div>
@@ -315,7 +340,7 @@ function hero(){
   const items=[{c:D,r:9,text:D.n,kind:'depot'}];
   CITIES.filter(t=>t!==D).forEach(t=>items.push({c:t,r:5,text:t.n,kind:'town'}));
   const pl=labelLayout(items.map(it=>({x:it.c.x,y:it.c.y,r:it.r,text:it.text})));
-  let s=`<svg viewBox="36 0 628 ${H}" role="group" aria-label="Kaart van Nederland. Kies je startlocatie.">`+baseMap();
+  let s=`<svg viewBox="36 0 668 ${H}" role="group" aria-label="Kaart van Nederland. Kies je startlocatie.">`+baseMap();
   items.forEach((it,k)=>{
     const x=it.c.x.toFixed(1),y=it.c.y.toFixed(1);
     if(it.kind==='depot')return;
@@ -475,7 +500,7 @@ function draw(){
   $('stats').innerHTML=`<div><b>Ronde ${S.day}</b><span>nu</span></div><div><b>${eur(S.money)}</b><span>kas, doel ${eur(GOAL)}</span></div><div><b>${S.trucks.length} van ${MAXWAGENS}</b><span>wagens</span></div><div><b>${S.speed} km/u</b><span>snelheid</span></div><div><b>${S.fm>=1?'+':'−'}${Math.round(Math.abs(S.fm-1)*100)}%</b><span>brandstofprijs</span></div>`;
 
   /* kaart */
-  let g=`<svg viewBox="36 0 628 ${H}" role="group" aria-label="Kaart van Nederland met bestellingen">`+baseMap();
+  let g=`<svg viewBox="36 0 668 ${H}" role="group" aria-label="Kaart van Nederland met bestellingen">`+baseMap();
   [...S.trucks.keys()].filter(i=>i!==S.sel).concat(S.trucks.length?S.sel:[]).forEach(i=>{
     const t=S.trucks[i];if(!t.route.length)return;
     const stops=[D,...t.route.map(id=>ord(id).t),D];let pts=[];
@@ -496,7 +521,7 @@ function draw(){
     const pos=ow>=0?S.trucks[ow].route.indexOf(o.id)+1:'';
     const ring=o.vp?`<circle cx="${x}" cy="${y}" r="${ow>=0?19:15}" fill="none" stroke="${G}" stroke-width="3"/>`:'';
     const m=ring+(ow>=0?marker(CAR[ow].shape,+x,+y,String(pos)):(o.td?`<rect x="${(+x-10).toFixed(1)}" y="${(+y-10).toFixed(1)}" width="20" height="20" fill="${GD}" stroke="${WIT}" stroke-width="2"/><text x="${x}" y="${(+y+4).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="600" fill="${WIT}" style="font-family:Barlow,Arial,sans-serif">${o.load}</text>`:o.vp?`<circle cx="${x}" cy="${y}" r="10" fill="${G}" stroke="${WIT}" stroke-width="2"/><text x="${x}" y="${(+y+4).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="600" fill="${WIT}" style="font-family:Barlow,Arial,sans-serif">${o.load}</text>`:`<circle cx="${x}" cy="${y}" r="10" fill="${WIT}" stroke="${G}" stroke-width="2.5" stroke-dasharray="4 3"/><text x="${x}" y="${(+y+4).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="600" fill="${G}" style="font-family:Barlow,Arial,sans-serif">${o.load}</text>`));
-    g+=`<g role="button" tabindex="0" style="cursor:pointer" aria-label="${o.vp?'Verplicht':'Vrijwillig'}, ${o.t.n}, lading ${o.load}, uiterlijk ${o.dl} uur" data-order="${o.id}"><title>${o.td?'Aanbesteding: ':o.vp?'Verplicht: ':'Vrijwillig: '}${o.t.n}: lading ${o.load}, ${Math.round(km(D,o.t))} km van het depot, ${eur(o.rew)}</title><circle cx="${x}" cy="${y}" r="16" fill="transparent"/>${m}${lab(pl[k],it.text,600)}</g>`;
+    g+=`<g role="button" tabindex="0" style="cursor:pointer" aria-label="${o.vp?'Verplicht':'Vrijwillig'}, ${o.t.n}, lading ${o.load}, uiterlijk ${o.dl} uur" data-order="${o.id}"><title>${o.td?'Aanbesteding: ':o.vp?'Verplicht: ':'Vrijwillig: '}${o.t.n}: lading ${o.load}, ${Math.round(km(D,o.t))} km van het depot, ${eur(o.rew)}</title><circle cx="${x}" cy="${y}" r="24" fill="transparent"/>${m}${lab(pl[k],it.text,600)}</g>`;
   });
   g+=`<rect x="${(D.x-8).toFixed(1)}" y="${(D.y-8).toFixed(1)}" width="16" height="16" fill="${G}" stroke="${WIT}" stroke-width="2"/>`+lab(pl[0],D.n,600)+'</svg>';
   $('spelkaart').innerHTML=g;
@@ -539,12 +564,12 @@ function draw(){
     :(S.log.length?S.log.map((l,i)=>`<p${i===0?' style="font-weight:600"':''}>${l}</p>`).join(''):`<p class="muted">Combineer bestellingen die langs dezelfde route liggen. Elke rit kost loon en brandstof. Met elke ronde komen er verder weg gelegen steden bij.</p>`);
   const vk=CITIES.filter(t=>lvl(relOf(t))>0).sort((a,b)=>relOf(b)-relOf(a));
   if(!S.over&&vk.length)$('log').innerHTML+=`<p class="muted" style="margin-top:8px"><b>Vaste klanten:</b> ${vk.map(t=>`${klant(t)} (${KL[lvl(relOf(t))].toLowerCase()}, ${relOf(t)} punten)`).join(', ')}</p>`;
-  $('run').disabled=S.over;
+  $('run').disabled=S.over;$('runBar').disabled=S.over;$('barkas').textContent=`Ronde ${S.day} · ${eur(S.money)}`;
 }
 
 /* ---------- schermen en gebeurtenissen ---------- */
 function toon(spel){
-  $('startview').hidden=spel;$('spel').hidden=!spel;$('who').hidden=!spel;
+  document.body.classList.toggle('speelt',spel);$('startview').hidden=spel;$('spel').hidden=!spel;$('who').hidden=!spel;
 }
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-order],[data-truck],[data-buy],[data-sell],[data-tender],[data-upg],#opnieuw');
@@ -562,7 +587,9 @@ document.addEventListener('keydown',e=>{
   const t=e.target.closest&&e.target.closest('g[data-order]');
   if(t&&S){e.preventDefault();pick(+t.dataset.order)}
 });
+if(innerWidth<=900){$('foldT').open=false;$('foldI').open=false}
 $('run').addEventListener('click',runDay);
+$('runBar').addEventListener('click',runDay);
 $('wis').addEventListener('click',clearRoutes);
 try{const v=localStorage.getItem('tp-bedrijf');if(v)$('bedrijf').value=v}catch(e){}
 $('depot').addEventListener('change',()=>{D=CITIES[+$('depot').value];hero()});
